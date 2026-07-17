@@ -69,7 +69,7 @@ export function Analyzer() {
       formData.append("jobDescription", jobDescription);
 
       const response = await axios.post(
-        "http://localhost:8081/api/analyze",
+        "https://resumeiq-production-7e8b.up.railway.app/api/analyze",
 
         formData,
 
