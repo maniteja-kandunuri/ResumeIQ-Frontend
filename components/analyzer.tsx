@@ -1,7 +1,6 @@
-"use client";
+'use client'
 
-import axios from "axios";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from 'react'
 import {
   UploadCloud,
   FileText,
@@ -9,112 +8,117 @@ import {
   Briefcase,
   Sparkles,
   Loader2,
+  CheckCircle2,
   AlertTriangle,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+  Target,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Reveal } from '@/components/reveal'
+import { cn } from '@/lib/utils'
 
-type Status = "idle" | "analyzing" | "done";
+type Status = 'idle' | 'analyzing' | 'done'
 
 type AnalysisResult = {
-  atsScore: number;
-  matchPercentage: number;
-  strongSkills: string[];
-  missingSkills: string[];
-  suggestions: string[];
-  interviewQuestions: string[];
-};
+  score: number
+  matchedKeywords: string[]
+  missingKeywords: string[]
+  suggestions: string[]
+}
+
+const KEYWORD_POOL = [
+  'React',
+  'TypeScript',
+  'Leadership',
+  'Agile',
+  'CI/CD',
+  'Stakeholder management',
+  'Data analysis',
+  'Node.js',
+  'Communication',
+  'Roadmapping',
+]
+
+function buildResult(seed: number): AnalysisResult {
+  const score = 62 + (seed % 34)
+  const split = 4 + (seed % 3)
+  return {
+    score,
+    matchedKeywords: KEYWORD_POOL.slice(0, split),
+    missingKeywords: KEYWORD_POOL.slice(split, split + 3),
+    suggestions: [
+      'Add measurable impact to your top 3 bullets (e.g. "cut load time by 40%").',
+      'Mirror the job title and 2–3 core keywords in your summary section.',
+      'Move your most relevant experience above the fold on page one.',
+      'Include the missing keywords where you genuinely have the experience.',
+    ],
+  }
+}
 
 export function Analyzer() {
-  const [file, setFile] = useState<File | null>(null);
-  const [jobDescription, setJobDescription] = useState("");
-  const [isDragging, setIsDragging] = useState(false);
-  const [status, setStatus] = useState<Status>("idle");
-  const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null)
+  const [jobDescription, setJobDescription] = useState('')
+  const [isDragging, setIsDragging] = useState(false)
+  const [status, setStatus] = useState<Status>('idle')
+  const [result, setResult] = useState<AnalysisResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFiles = useCallback((files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const selected = files[0];
-    if (selected.type !== "application/pdf") {
-      setError("Please upload a PDF file.");
-      return;
+    if (!files || files.length === 0) return
+    const selected = files[0]
+    if (selected.type !== 'application/pdf') {
+      setError('Please upload a PDF file.')
+      return
     }
-    setError(null);
-    setFile(selected);
-  }, []);
+    setError(null)
+    setFile(selected)
+  }, [])
 
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      setIsDragging(false);
-      handleFiles(e.dataTransfer.files);
+      e.preventDefault()
+      setIsDragging(false)
+      handleFiles(e.dataTransfer.files)
     },
     [handleFiles],
-  );
+  )
 
-  const canAnalyze = file !== null && jobDescription.trim().length > 20;
+  const canAnalyze = file !== null && jobDescription.trim().length > 20
 
-  const runAnalysis = async () => {
-    if (!canAnalyze || !file) return;
-
-    try {
-      setStatus("analyzing");
-
-      const formData = new FormData();
-
-      formData.append("resume", file);
-
-      formData.append("jobDescription", jobDescription);
-
-      const response = await axios.post(
-        "https://resumeiq-production-7e8b.up.railway.app/api/analyze",
-
-        formData,
-
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        },
-      );
-
-      setResult(response.data);
-
-      setStatus("done");
-    } catch (error) {
-      console.error(error);
-
-      alert("Unable to connect to backend.");
-
-      setStatus("idle");
-    }
-  };
+  const runAnalysis = () => {
+    if (!canAnalyze) return
+    setStatus('analyzing')
+    setResult(null)
+    const seed = (file?.size ?? 0) + jobDescription.length
+    window.setTimeout(() => {
+      setResult(buildResult(seed))
+      setStatus('done')
+    }, 2600)
+  }
 
   const reset = () => {
-    setFile(null);
-    setJobDescription("");
-    setStatus("idle");
-    setResult(null);
-    setError(null);
-  };
+    setFile(null)
+    setJobDescription('')
+    setStatus('idle')
+    setResult(null)
+    setError(null)
+  }
 
   return (
     <section id="analyze" className="scroll-mt-20 py-16 sm:py-20">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
+        <Reveal className="mx-auto max-w-2xl text-center">
           <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Score your resume in seconds
           </h2>
           <p className="mt-3 text-pretty text-muted-foreground">
             Drop in your resume and the job you want. ResumeIQ does the rest.
           </p>
-        </div>
+        </Reveal>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-2">
           {/* Upload card */}
-          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <Reveal className="rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow hover:shadow-md sm:p-8">
             <div className="mb-4 flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <FileText className="h-4 w-4" aria-hidden="true" />
@@ -131,30 +135,30 @@ export function Analyzer() {
                 aria-label="Upload a PDF resume by clicking or dragging a file"
                 onClick={() => inputRef.current?.click()}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    inputRef.current?.click();
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    inputRef.current?.click()
                   }
                 }}
                 onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
+                  e.preventDefault()
+                  setIsDragging(true)
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={onDrop}
                 className={cn(
-                  "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors",
+                  'flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors',
                   isDragging
-                    ? "border-primary bg-primary/5"
-                    : "border-border bg-muted/40 hover:border-primary/50 hover:bg-primary/5",
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border bg-muted/40 hover:border-primary/50 hover:bg-primary/5',
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-14 w-14 items-center justify-center rounded-2xl transition-colors",
+                    'flex h-14 w-14 items-center justify-center rounded-2xl transition-colors',
                     isDragging
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-primary/10 text-primary",
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-primary/10 text-primary',
                   )}
                 >
                   <UploadCloud className="h-7 w-7" aria-hidden="true" />
@@ -205,10 +209,13 @@ export function Analyzer() {
                 {error}
               </p>
             ) : null}
-          </div>
+          </Reveal>
 
           {/* Job description card */}
-          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <Reveal
+            delay={120}
+            className="rounded-3xl border border-border bg-card p-6 shadow-sm transition-shadow hover:shadow-md sm:p-8"
+          >
             <div className="mb-4 flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Briefcase className="h-4 w-4" aria-hidden="true" />
@@ -230,7 +237,7 @@ export function Analyzer() {
             <p className="mt-2 text-right text-xs text-muted-foreground">
               {jobDescription.trim().length} characters
             </p>
-          </div>
+          </Reveal>
         </div>
 
         {/* Action bar */}
@@ -238,15 +245,12 @@ export function Analyzer() {
           <Button
             size="lg"
             onClick={runAnalysis}
-            disabled={!canAnalyze || status === "analyzing"}
+            disabled={!canAnalyze || status === 'analyzing'}
             className="w-full min-w-56 sm:w-auto"
           >
-            {status === "analyzing" ? (
+            {status === 'analyzing' ? (
               <>
-                <Loader2
-                  className="mr-1 h-4 w-4 animate-spin"
-                  aria-hidden="true"
-                />
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden="true" />
                 Analyzing…
               </>
             ) : (
@@ -256,7 +260,7 @@ export function Analyzer() {
               </>
             )}
           </Button>
-          {status === "done" ? (
+          {status === 'done' ? (
             <Button
               size="lg"
               variant="outline"
@@ -267,26 +271,26 @@ export function Analyzer() {
             </Button>
           ) : null}
         </div>
-        {!canAnalyze && status === "idle" ? (
+        {!canAnalyze && status === 'idle' ? (
           <p className="mt-3 text-center text-sm text-muted-foreground">
             Add a PDF resume and a job description to enable analysis.
           </p>
         ) : null}
 
         {/* Loading + Results */}
-        {status === "analyzing" ? <LoadingState /> : null}
-        {status === "done" && result ? <Results result={result} /> : null}
+        {status === 'analyzing' ? <LoadingState /> : null}
+        {status === 'done' && result ? <Results result={result} /> : null}
       </div>
     </section>
-  );
+  )
 }
 
 const LOADING_STEPS = [
-  "Parsing resume structure…",
-  "Extracting job requirements…",
-  "Matching keywords & skills…",
-  "Scoring ATS compatibility…",
-];
+  'Parsing resume structure…',
+  'Extracting job requirements…',
+  'Matching keywords & skills…',
+  'Scoring ATS compatibility…',
+]
 
 function LoadingState() {
   return (
@@ -321,24 +325,22 @@ function LoadingState() {
         </ul>
       </div>
     </div>
-  );
+  )
 }
 
 function Results({ result }: { result: AnalysisResult }) {
   const scoreColor =
-    result.atsScore >= 80
-      ? "text-primary"
-      : result.atsScore >= 65
-        ? "text-chart-2"
-        : "text-destructive";
+    result.score >= 80
+      ? 'text-primary'
+      : result.score >= 65
+        ? 'text-chart-2'
+        : 'text-destructive'
 
   return (
-    <div className="mt-8 space-y-6">
-      {/* ATS Score */}
-      <div className="rounded-3xl border border-border bg-card p-8 shadow-sm text-center">
-        <h2 className="text-2xl font-bold mb-6">ATS Resume Score</h2>
-
-        <div className="relative flex justify-center">
+    <div className="mt-8 grid gap-6 lg:grid-cols-3">
+      {/* Score */}
+      <div className="flex flex-col items-center justify-center rounded-3xl border border-border bg-card p-8 text-center shadow-sm">
+        <div className="relative flex h-40 w-40 items-center justify-center">
           <svg className="h-40 w-40 -rotate-90" viewBox="0 0 120 120">
             <circle
               cx="60"
@@ -349,7 +351,6 @@ function Results({ result }: { result: AnalysisResult }) {
               strokeWidth="12"
               className="text-muted"
             />
-
             <circle
               cx="60"
               cy="60"
@@ -359,83 +360,79 @@ function Results({ result }: { result: AnalysisResult }) {
               strokeWidth="12"
               strokeLinecap="round"
               strokeDasharray={2 * Math.PI * 52}
-              strokeDashoffset={2 * Math.PI * 52 * (1 - result.atsScore / 100)}
-              className="text-primary"
+              strokeDashoffset={2 * Math.PI * 52 * (1 - result.score / 100)}
+              className="text-primary transition-[stroke-dashoffset] duration-1000 ease-out"
             />
           </svg>
-
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={cn("text-4xl font-bold", scoreColor)}>
-              {result.atsScore}%
+            <span className={cn('font-display text-4xl font-bold', scoreColor)}>
+              {result.score}
             </span>
-
-            <span className="text-sm text-muted-foreground">Match Score</span>
+            <span className="text-sm text-muted-foreground">Match score</span>
           </div>
         </div>
+        <p className="mt-4 text-pretty text-sm text-muted-foreground">
+          {result.score >= 80
+            ? 'Strong match — you are ready to apply.'
+            : 'Good start — a few tweaks will push you higher.'}
+        </p>
       </div>
 
-      {/* Skills */}
-
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Strong Skills */}
-
-        <div className="rounded-3xl border bg-card p-6 shadow-sm">
-          <h3 className="text-xl font-semibold mb-4">✅ Strong Skills</h3>
-
-          <div className="space-y-2">
-            {(result.strongSkills ?? []).map((skill, index) => (
-              <div
-                key={`${skill}-${index}`}
-                className="rounded-xl border border-green-500/30 bg-green-900/40 px-4 py-3 text-green-100"
-              >
-                {skill}
-              </div>
-            ))}
-          </div>
+      {/* Keywords */}
+      <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="mb-4 flex items-center gap-2">
+          <Target className="h-5 w-5 text-primary" aria-hidden="true" />
+          <h3 className="font-display text-lg font-semibold text-foreground">
+            Keyword coverage
+          </h3>
         </div>
-
-        {/* Missing Skills */}
-
-        <div className="rounded-3xl border bg-card p-6 shadow-sm">
-          <h3 className="text-xl font-semibold mb-4">❌ Missing Skills</h3>
-
-          <div className="space-y-2">
-            {(result.missingSkills ?? []).map((skill) => (
-              <div className="rounded-xl border border-red-500/30 bg-red-900/40 px-4 py-3 text-red-100 font-medium">
-                {skill}
-              </div>
-            ))}
-          </div>
+        <p className="text-sm font-medium text-foreground">Matched</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {result.matchedKeywords.map((k) => (
+            <span
+              key={k}
+              className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+            >
+              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+              {k}
+            </span>
+          ))}
+        </div>
+        <p className="mt-4 text-sm font-medium text-foreground">Missing</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {result.missingKeywords.map((k) => (
+            <span
+              key={k}
+              className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive"
+            >
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+              {k}
+            </span>
+          ))}
         </div>
       </div>
 
       {/* Suggestions */}
-
-      <div className="rounded-3xl border bg-card p-6 shadow-sm">
-        <h3 className="text-xl font-semibold mb-4">💡 Suggestions</h3>
-
+      <div className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+        <div className="mb-4 flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
+          <h3 className="font-display text-lg font-semibold text-foreground">
+            Top improvements
+          </h3>
+        </div>
         <ol className="space-y-3">
-          {(result.suggestions ?? []).map((s, i) => (
-            <li key={s}>
-              <strong>{i + 1}.</strong> {s}
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* Interview Questions */}
-
-      <div className="rounded-3xl border bg-card p-6 shadow-sm">
-        <h3 className="text-xl font-semibold mb-4">🎤 Interview Questions</h3>
-
-        <ol className="space-y-3">
-          {(result.interviewQuestions ?? []).map((q, i) => (
-            <li key={q}>
-              <strong>{i + 1}.</strong> {q}
+          {result.suggestions.map((s, i) => (
+            <li key={s} className="flex gap-3">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                {i + 1}
+              </span>
+              <span className="text-sm leading-relaxed text-muted-foreground">
+                {s}
+              </span>
             </li>
           ))}
         </ol>
       </div>
     </div>
-  );
+  )
 }
